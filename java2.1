@@ -1,0 +1,126 @@
+import java.util.*;
+import java.util.concurrent.*;
+
+// Employee class representing individual employees
+class Employee implements Comparable<Employee> {
+    private int id;
+    private String name;
+    private double salary;
+
+    public Employee(int id, String name, double salary) {
+        this.id = id;
+        this.name = name;
+        this.salary = salary;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public double getSalary() { return salary; }
+
+    @Override
+    public int compareTo(Employee other) {
+        return Double.compare(this.salary, other.salary);
+    }
+
+    @Override
+    public String toString() {
+        return "Employee{id=" + id + ", name='" + name + "', salary=" + salary + "}";
+    }
+}
+
+// Thread for loading employee data
+class DataLoader extends Thread {
+    private List<Employee> employeeList;
+
+    public DataLoader(List<Employee> employeeList) {
+        this.employeeList = employeeList;
+    }
+
+    @Override
+    public void run() {
+        System.out.println("Loading employee data...");
+        employeeList.add(new Employee(101, "Alice", 55000));
+        employeeList.add(new Employee(102, "Bob", 65000));
+        employeeList.add(new Employee(103, "Charlie", 50000));
+        employeeList.add(new Employee(104, "Diana", 70000));
+        System.out.println("Employee data loaded successfully.\n");
+    }
+}
+
+// Thread for processing employee data (sorting, finding highest salary, etc.)
+class DataProcessor extends Thread {
+    private List<Employee> employeeList;
+
+    public DataProcessor(List<Employee> employeeList) {
+        this.employeeList = employeeList;
+    }
+
+    @Override
+    public void run() {
+        try {
+            Thread.sleep(1000); // simulate delay
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        if (employeeList.isEmpty()) {
+            System.out.println("No data to process!");
+            return;
+        }
+
+        System.out.println("Processing employee data...\n");
+
+        // Sort employees by salary
+        TreeSet<Employee> sortedEmployees = new TreeSet<>(employeeList);
+        System.out.println("Employees sorted by salary:");
+        for (Employee emp : sortedEmployees) {
+            System.out.println(emp);
+        }
+
+        // Store in a map for quick lookup
+        Map<Integer, Employee> employeeMap = new HashMap<>();
+        for (Employee emp : employeeList) {
+            employeeMap.put(emp.getId(), emp);
+        }
+
+        System.out.println("\nSearching employee with ID 103...");
+        Employee found = employeeMap.get(103);
+        if (found != null)
+            System.out.println("Found: " + found);
+        else
+            System.out.println("Employee not found!");
+
+        // Find employee with the highest salary
+        Employee topEarner = sortedEmployees.last();
+        System.out.println("\nHighest paid employee: " + topEarner);
+    }
+}
+
+// Main class
+public class EmployeeManager {
+    public static void main(String[] args) {
+        List<Employee> employeeList = Collections.synchronizedList(new ArrayList<>());
+
+        DataLoader loader = new DataLoader(employeeList);
+        DataProcessor processor = new DataProcessor(employeeList);
+
+        // Start threads
+        loader.start();
+
+        try {
+            loader.join(); // wait for loading to complete
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        processor.start();
+
+        try {
+            processor.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("\nAll operations completed successfully.");
+    }
+}
